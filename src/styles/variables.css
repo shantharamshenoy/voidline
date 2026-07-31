@@ -1,0 +1,7 @@
+:root {
+  --color-page:#030914; --color-panel:#071321; --color-panel-elevated:#0a1b30; --color-board:#07162b;
+  --color-cyan:#27e0ff; --color-cyan-soft:#69efff; --color-blue:#4a83ff; --color-blue-bright:#236fff;
+  --color-text:#edf6ff; --color-text-muted:#9fb2c8; --color-border:rgba(39,224,255,.24); --color-border-strong:rgba(39,224,255,.8);
+  --panel-radius:14px; --control-radius:8px; --font-display:"Orbitron","Segoe UI",Arial,sans-serif; --font-body:"Inter","Segoe UI",Arial,sans-serif;
+  --bg:var(--color-page); --panel:var(--color-panel); --text:var(--color-text); --accent:var(--color-cyan); --trail:#ffd166; --enemy:#ff5d73; --border:var(--color-blue); --grid:rgba(255,255,255,.08);
+}

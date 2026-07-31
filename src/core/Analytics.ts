@@ -1,0 +1,19 @@
+import { GameMode } from './Types';
+export const ANALYTICS_KEY='voidline-analytics-v1';
+export enum AnalyticsEventName { RunStarted='run_started',RunEnded='run_ended',LevelStarted='level_started',LevelCompleted='level_completed',LevelFailed='level_failed',LifeLost='life_lost',CaptureCompleted='capture_completed',ProgressReset='progress_reset' }
+export type DeathCause='trail'|'player'|'exterior'|'hazard'|'other';
+export interface AnalyticsEvent { id:string;name:AnalyticsEventName;timestamp:number;sessionId:string;runId?:string;level?:number;mode?:GameMode;payload:Record<string,string|number|boolean|null>; }
+export interface LevelAnalytics { attempts:number;completions:number;failures:number;quits:number;totalTimeSeconds:number;totalCompletionTimeSeconds:number;livesLost:number;captureCount:number;totalCapturedPercentage:number;largestCapturePercentage:number;totalScoreEarned:number;deathsByCause:Record<DeathCause,number>; }
+export interface AnalyticsData { version:1;events:AnalyticsEvent[];levels:Record<number,LevelAnalytics>;modeUsage:Record<string,number>; }
+const emptyLevel=():LevelAnalytics=>({attempts:0,completions:0,failures:0,quits:0,totalTimeSeconds:0,totalCompletionTimeSeconds:0,livesLost:0,captureCount:0,totalCapturedPercentage:0,largestCapturePercentage:0,totalScoreEarned:0,deathsByCause:{trail:0,player:0,exterior:0,hazard:0,other:0}});
+const defaults=():AnalyticsData=>({version:1,events:[],levels:{},modeUsage:{}});
+export class LocalAnalytics {
+  private data:AnalyticsData; private readonly sessionId=`session-${Date.now()}`; private runId?:string;
+  constructor(private readonly enabled:()=>boolean){try{this.data=JSON.parse(localStorage.getItem(ANALYTICS_KEY)??'null')??defaults();}catch{this.data=defaults();}}
+  public record(name:AnalyticsEventName,options:{level?:number;mode?:GameMode;payload?:AnalyticsEvent['payload']}={}):void{if(!this.enabled())return;const event:AnalyticsEvent={id:`${this.sessionId}-${Date.now()}-${this.data.events.length}`,name,timestamp:Date.now(),sessionId:this.sessionId,runId:this.runId,level:options.level,mode:options.mode,payload:options.payload??{}};this.data.events.push(event);if(this.data.events.length>500)this.data.events.splice(0,this.data.events.length-500);if(name===AnalyticsEventName.RunStarted&&options.mode)this.data.modeUsage[options.mode]=(this.data.modeUsage[options.mode]??0)+1;if(options.level){const aggregate=this.data.levels[options.level]??=emptyLevel();if(name===AnalyticsEventName.LevelStarted)aggregate.attempts++;if(name===AnalyticsEventName.LevelCompleted){aggregate.completions++;aggregate.totalCompletionTimeSeconds+=Number(event.payload.time??0);aggregate.totalScoreEarned+=Number(event.payload.score??0);}if(name===AnalyticsEventName.LevelFailed)aggregate.failures++;if(name===AnalyticsEventName.LifeLost){aggregate.livesLost++;const cause=String(event.payload.cause??'other') as DeathCause;aggregate.deathsByCause[cause]=(aggregate.deathsByCause[cause]??0)+1;}if(name===AnalyticsEventName.CaptureCompleted){const size=Number(event.payload.percentage??0);aggregate.captureCount++;aggregate.totalCapturedPercentage+=size;aggregate.largestCapturePercentage=Math.max(aggregate.largestCapturePercentage,size);}}this.persist();}
+  public startRun(mode:GameMode):void{this.runId=`run-${Date.now()}`;this.record(AnalyticsEventName.RunStarted,{mode});}
+  public snapshot():AnalyticsData{return structuredClone(this.data);}
+  public clear():void{this.data=defaults();if('localStorage' in globalThis)globalThis.localStorage.removeItem(ANALYTICS_KEY);}
+  public exportJson():string{return JSON.stringify({schemaVersion:1,exportedAt:new Date().toISOString(),...this.data},null,2);}
+  private persist():void{if('localStorage' in globalThis)globalThis.localStorage.setItem(ANALYTICS_KEY,JSON.stringify(this.data));}
+}

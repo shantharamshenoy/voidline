@@ -1,0 +1,10 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AnalyticsEventName, LocalAnalytics } from '../core/Analytics';
+import { GameMode } from '../core/Types';
+const store=new Map<string,string>();
+Object.defineProperty(globalThis,'localStorage',{value:{getItem:(k:string)=>store.get(k)??null,setItem:(k:string,v:string)=>store.set(k,v),removeItem:(k:string)=>store.delete(k)},configurable:true});
+describe('local analytics',()=>{beforeEach(()=>store.clear());
+  it('aggregates attempts, completion, and death causes',()=>{const analytics=new LocalAnalytics(()=>true);analytics.record(AnalyticsEventName.LevelStarted,{level:4});analytics.record(AnalyticsEventName.LifeLost,{level:4,payload:{cause:'trail'}});analytics.record(AnalyticsEventName.LevelCompleted,{level:4,payload:{time:20,score:100}});expect(analytics.snapshot().levels[4]).toMatchObject({attempts:1,completions:1,livesLost:1,deathsByCause:{trail:1}});});
+  it('records nothing while disabled',()=>{const analytics=new LocalAnalytics(()=>false);analytics.startRun(GameMode.Arcade);expect(analytics.snapshot().events).toHaveLength(0);});
+  it('caps raw events at 500 and exports a schema version',()=>{const analytics=new LocalAnalytics(()=>true);for(let i=0;i<520;i++)analytics.record(AnalyticsEventName.LevelStarted,{level:1});expect(analytics.snapshot().events).toHaveLength(500);expect(JSON.parse(analytics.exportJson()).schemaVersion).toBe(1);});
+});

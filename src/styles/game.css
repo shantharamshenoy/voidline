@@ -1,0 +1,2 @@
+.status-card,.menu-card,.game-overlay__panel { color:var(--color-text); }
+.game-overlay__panel h2,.game-overlay__panel h3 { font-family:var(--font-display); letter-spacing:.06em; text-transform:uppercase; }
