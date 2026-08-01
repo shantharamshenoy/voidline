@@ -6,10 +6,11 @@ export const LEGACY_STORAGE_KEY = 'grid-cutter-save-v1';
 const STORAGE_VERSION = 2;
 
 const defaultSettings = (): GameSettings => ({
-  masterVolume: 0.8,
-  musicVolume: 0.6,
-  effectsVolume: 0.8,
+  masterVolume: 1,
+  musicVolume: 0.7,
+  effectsVolume: 0.85,
   muted: false,
+  pauseMusicWhenPaused: false,
   screenShake: true,
   reducedMotion: false,
   showGrid: true,

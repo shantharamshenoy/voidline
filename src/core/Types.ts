@@ -60,6 +60,7 @@ export interface GameSettings {
   musicVolume: number;
   effectsVolume: number;
   muted: boolean;
+  pauseMusicWhenPaused: boolean;
   screenShake: boolean;
   reducedMotion: boolean;
   showGrid: boolean;
